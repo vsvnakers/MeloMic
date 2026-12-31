@@ -1,0 +1,47 @@
+[package]
+name = "melomic"
+version = "0.1.0"
+edition = "2021"
+description = "Drop your local music (e.g. NetEase Cloud Music) into any voice chat microphone, echo-free."
+license = "MIT"
+repository = "https://github.com/vsvnakers/MeloMic"
+keywords = ["audio", "wasapi", "microphone", "bgm", "voice-chat"]
+categories = ["multimedia::audio"]
+
+[lib]
+name = "melomic"
+path = "src/lib.rs"
+
+[[bin]]
+name = "MeloMic"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+cpal = "0.15"
+eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow"] }
+ringbuf = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+    "implement",
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_Media_Multimedia",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+] }
+windows-core = "0.58"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
