@@ -22,83 +22,10 @@ const TEXT_PRIMARY: Color32 = Color32::from_rgb(241, 245, 249);
 const TEXT_SECONDARY: Color32 = Color32::from_rgb(148, 163, 184);
 const TEXT_MUTED: Color32 = Color32::from_rgb(100, 116, 139);
 
-/// Build a crisp, dependency-free 64x64 RGBA app icon (violet-cyan gradient + equalizer wave).
+/// Decode the window icon once at startup, without accessing the filesystem.
 pub fn build_app_icon() -> IconData {
-    let size = 64u32;
-    let mut rgba = vec![0u8; (size * size * 4) as usize];
-
-    let corner_r = 15.0f32;
-    let half = (size as f32) * 0.5;
-
-    // Equalizer bar heights (5 symmetric audio bars inside the badge)
-    let bars: &[(f32, f32)] = &[
-        (16.0, 10.0),
-        (24.0, 18.0),
-        (32.0, 26.0),
-        (40.0, 18.0),
-        (48.0, 10.0),
-    ];
-
-    for y in 0..size {
-        for x in 0..size {
-            let fx = x as f32 + 0.5;
-            let fy = y as f32 + 0.5;
-
-            // Signed distance to rounded square
-            let dx = (fx - half).abs() - (half - corner_r - 1.0);
-            let dy = (fy - half).abs() - (half - corner_r - 1.0);
-            let outside = (dx.max(0.0).powi(2) + dy.max(0.0).powi(2)).sqrt()
-                + dx.max(dy).min(0.0)
-                - corner_r;
-
-            let alpha = (0.5 - outside).clamp(0.0, 1.0);
-            if alpha <= 0.001 {
-                continue;
-            }
-
-            // Diagonal gradient from deep violet (#6D28D9) -> cyan (#14B8A6)
-            let t = ((fx + fy) / (2.0 * size as f32)).clamp(0.0, 1.0);
-            let mut r = 109.0 * (1.0 - t) + 20.0 * t;
-            let mut g = 40.0 * (1.0 - t) + 184.0 * t;
-            let mut b = 217.0 * (1.0 - t) + 166.0 * t;
-
-            // Subtle inner dark studio vignette for depth
-            let dist_center = ((fx - half).powi(2) + (fy - half).powi(2)).sqrt() / half;
-            let glow = (1.0 - dist_center * 0.25).clamp(0.75, 1.05);
-            r = (r * glow).min(255.0);
-            g = (g * glow).min(255.0);
-            b = (b * glow).min(255.0);
-
-            // Draw crisp white pill equalizer bars
-            let mut on_bar = 0.0f32;
-            for &(bx, bh) in bars {
-                let half_w = 2.4f32;
-                let half_h = bh * 0.5;
-                let bar_dx = (fx - bx).abs() - (half_w - 2.0).max(0.0);
-                let bar_dy = (fy - half).abs() - (half_h - 2.0).max(0.0);
-                let bar_d = (bar_dx.max(0.0).powi(2) + bar_dy.max(0.0).powi(2)).sqrt()
-                    + bar_dx.max(bar_dy).min(0.0)
-                    - 2.2;
-                on_bar = on_bar.max((0.5 - bar_d).clamp(0.0, 1.0));
-            }
-
-            r = r * (1.0 - on_bar) + 250.0 * on_bar;
-            g = g * (1.0 - on_bar) + 252.0 * on_bar;
-            b = b * (1.0 - on_bar) + 255.0 * on_bar;
-
-            let idx = ((y * size + x) * 4) as usize;
-            rgba[idx] = r.round() as u8;
-            rgba[idx + 1] = g.round() as u8;
-            rgba[idx + 2] = b.round() as u8;
-            rgba[idx + 3] = (alpha * 255.0).round() as u8;
-        }
-    }
-
-    IconData {
-        rgba,
-        width: size,
-        height: size,
-    }
+    eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
+        .expect("Invalid embedded MeloMic icon")
 }
 
 /// Configure crisp Chinese UI typography (Windows Microsoft YaHei) + Midnight Studio dark theme.
@@ -1291,5 +1218,25 @@ fn truncate_label(s: &str, max_chars: usize) -> String {
         format!("{collected}…")
     } else {
         collected
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::build_app_icon;
+
+    #[test]
+    fn window_icon_has_transparent_corners_and_white_output() {
+        let icon = build_app_icon();
+        assert_eq!((icon.width, icon.height), (512, 512));
+        let pixel = |x: usize, y: usize| {
+            let start = (y * icon.width as usize + x) * 4;
+            &icon.rgba[start..start + 4]
+        };
+        for (x, y) in [(0, 0), (511, 0), (0, 511), (511, 511)] {
+            assert_eq!(pixel(x, y)[3], 0);
+        }
+        assert_eq!(pixel(256, 256)[3], 255);
+        assert!(pixel(432, 256).iter().all(|&channel| channel >= 245));
     }
 }

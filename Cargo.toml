@@ -40,6 +40,9 @@ windows = { version = "0.58", features = [
 ] }
 windows-core = "0.58"
 
+[target.'cfg(windows)'.build-dependencies]
+find-msvc-tools = "0.1.18"
+
 [profile.release]
 opt-level = "s"
 lto = "thin"
