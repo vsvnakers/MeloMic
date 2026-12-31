@@ -1,24 +1,26 @@
 # MeloMic
 
-将本地音乐播放器的声音与物理麦克风实时混音后输出到虚拟麦克风，在语音聊天时让对方听到背景音乐，且无回声。
+English | [简体中文](README.zh-CN.md)
 
-## 功能
+Mix audio from a local music player with your physical microphone in real time and output to a virtual microphone, allowing friends in voice chat to hear your background music without echo.
 
-- **进程级捕获（无回声）**：基于 Windows WASAPI Process Loopback，仅捕获指定音乐播放器进程，不录入聊天软件声音。
-- **自动识别播放中应用**：扫描 Windows 活跃音频会话，自动高亮正在发声的播放器（支持网易云音乐、QQ音乐、Spotify 等）。
-- **独立音量与电平监测**：本地听歌与推送音量分离，内置 28 段实时电平表及一键静音/闭麦。
-- **说话自动闪避（Audio Ducking）**：开口说话时自动压低背景音乐，结束后平滑恢复，支持调节保留比例与灵敏度。
-- **防漂移与软限幅**：无锁环形缓冲水位保护避免延迟累积，输出端内置软限幅防破音。
-- **单文件即点即用**：纯 Rust 原生桌面界面，无外部运行时依赖，自动记忆上次配置。
+## Features
 
-## 使用
+- **Per-App Audio Capture (Echo-Free)**: Uses Windows WASAPI Process Loopback to capture only the selected music player process tree, excluding voice chat audio.
+- **Active Audio Session Detection**: Scans Windows audio sessions and highlights players currently outputting audio (NetEase Cloud Music, QQ Music, Spotify, etc.).
+- **Independent Gain & Live Metering**: Decouples local listening volume from broadcast BGM volume, with 28-segment real-time level meters and one-click mute controls.
+- **Automatic Speech Ducking**: Smoothly lowers background music while you speak and restores it afterward, with adjustable ducking ratio and trigger sensitivity.
+- **Drift Control & Soft Limiting**: Lock-free ring buffer watermark management prevents latency drift; built-in soft limiter prevents clipping.
+- **Standalone Native Binary**: Built with pure Rust (`egui` / `eframe`), zero external runtime dependencies, with persistent user settings.
 
-1. 安装虚拟声卡 [VB-Cable](https://vb-audio.com/Cable/)。
-2. 下载并运行 [Releases](https://github.com/vsvnakers/MeloMic/releases) 中的 `MeloMic.exe`。
-3. 选择音乐来源、物理麦克风与 `CABLE Input`，点击开始。
-4. 在聊天软件中将麦克风输入设备选为 `CABLE Output`。
+## Usage
 
-## 构建
+1. Install [VB-Cable](https://vb-audio.com/Cable/).
+2. Download and run `MeloMic.exe` from [Releases](https://github.com/vsvnakers/MeloMic/releases).
+3. Select your music source, physical microphone, and `CABLE Input`, then start mixing.
+4. Select `CABLE Output` as the microphone input in your voice chat app.
+
+## Build
 
 ```bash
 cargo build --release
