@@ -2,19 +2,42 @@ name: Release Windows Executable
 
 on:
   push:
+    branches: [main]
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build-windows:
+  build-and-release:
     name: Build & Publish MeloMic.exe
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Determine release version
+        id: meta
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          $version = ""
+          if ($env:REF_TYPE -eq "tag" -and $env:REF_NAME -match '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
+            $version = $env:REF_NAME
+          } elseif ($env:EVENT_NAME -eq "push" -and $env:REF_NAME -eq "main" -and $env:COMMIT_MSG -match '^Release MeloMic (v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$') {
+            $version = $Matches[1]
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Resolved release version: '$version'"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -26,11 +49,45 @@ jobs:
         run: cargo test --lib
 
       - name: Build standalone Release executable
-        run: cargo build --release
+        shell: pwsh
+        run: |
+          $env:RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=/user --remap-path-prefix=$env:GITHUB_WORKSPACE=/src"
+          cargo build --release
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item "target\release\MeloMic.exe" "release-assets\MeloMic.exe" -Force
+          $hash = (Get-FileHash "release-assets\MeloMic.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  MeloMic.exe" | Set-Content -Path "release-assets\SHA256SUMS.txt" -Encoding ascii
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: |
-            target/release/MeloMic.exe
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.version != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          $notes = @(
+            ("## MeloMic " + $env:VERSION)
+            ''
+            'Drop your local music (e.g. NetEase Cloud Music / Spotify) straight into any voice chat microphone — **echo-free**.'
+            ''
+            '### Quick Start (Windows 10 Build 20348+ / Windows 11)'
+            '1. Download standalone `MeloMic.exe` below (no installer required).'
+            '2. Install the free lightweight virtual audio driver [VB-Cable](https://vb-audio.com/Cable/).'
+            '3. Launch `MeloMic.exe`, pick your music player (e.g. NetEase Cloud Music) and `CABLE Input`, then click Start.'
+            '4. Set your microphone to `CABLE Output` in WeChat / QQ / Discord / games.'
+          ) -join "`n"
+          $notesPath = "release-assets\RELEASE_NOTES.md"
+          Set-Content -Path $notesPath -Value $notes -Encoding utf8
+
+          gh release view $env:VERSION --repo $env:GH_REPO *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:VERSION "release-assets\MeloMic.exe" "release-assets\SHA256SUMS.txt" --clobber --repo $env:GH_REPO
+          } else {
+            gh release create $env:VERSION "release-assets\MeloMic.exe" "release-assets\SHA256SUMS.txt" `
+              --repo $env:GH_REPO `
+              --target $env:TARGET_SHA `
+              --title "MeloMic $env:VERSION" `
+              --notes-file $notesPath
+          }
