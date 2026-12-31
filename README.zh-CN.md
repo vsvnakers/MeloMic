@@ -1,6 +1,10 @@
-# MeloMic
+<p align="center">
+  <img src="assets/icon.png" alt="MeloMic" width="120" height="120">
+</p>
 
-[English](README.md) | 简体中文
+<h1 align="center">MeloMic</h1>
+
+<p align="center"><a href="README.md">English</a> | 简体中文</p>
 
 将本地音乐播放器的声音与物理麦克风实时混音后输出到虚拟麦克风，在语音聊天时让对方听到背景音乐，且无回声。
 

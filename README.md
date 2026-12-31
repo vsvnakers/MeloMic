@@ -1,6 +1,10 @@
-# MeloMic
+<p align="center">
+  <img src="assets/icon.png" alt="MeloMic" width="120" height="120">
+</p>
 
-English | [简体中文](README.zh-CN.md)
+<h1 align="center">MeloMic</h1>
+
+<p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>
 
 Mix audio from a local music player with your physical microphone in real time and output to a virtual microphone, allowing friends in voice chat to hear your background music without echo.
 
