@@ -81,17 +81,17 @@ jobs:
           TARGET_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          cat <<EOF > release-assets/RELEASE_NOTES.md
-          ## MeloMic ${VERSION}
-
-          Drop your local music (e.g. NetEase Cloud Music / Spotify) straight into any voice chat microphone — **echo-free**.
-
-          ### Quick Start (Windows 10 Build 20348+ / Windows 11)
-          1. Download standalone \`MeloMic.exe\` below (no installer required).
-          2. Install the free lightweight virtual audio driver [VB-Cable](https://vb-audio.com/Cable/).
-          3. Launch \`MeloMic.exe\`, pick your music player (e.g. NetEase Cloud Music) and \`CABLE Input\`, then click Start.
-          4. Set your microphone to \`CABLE Output\` in WeChat / QQ / Discord / games.
-          EOF
+          printf '%s\n' \
+            "## MeloMic ${VERSION}" \
+            "" \
+            "Drop your local music (e.g. NetEase Cloud Music / Spotify) straight into any voice chat microphone — **echo-free**." \
+            "" \
+            "### Quick Start (Windows 10 Build 20348+ / Windows 11)" \
+            '1. Download standalone `MeloMic.exe` below (no installer required).' \
+            '2. Install the free lightweight virtual audio driver [VB-Cable](https://vb-audio.com/Cable/).' \
+            '3. Launch `MeloMic.exe`, pick your music player (e.g. NetEase Cloud Music) and `CABLE Input`, then click Start.' \
+            '4. Set your microphone to `CABLE Output` in WeChat / QQ / Discord / games.' \
+            > release-assets/RELEASE_NOTES.md
 
           if gh release view "${VERSION}" --repo "${GH_REPO}" >/dev/null 2>&1; then
             gh release upload "${VERSION}" release-assets/MeloMic.exe release-assets/SHA256SUMS.txt --clobber --repo "${GH_REPO}"
